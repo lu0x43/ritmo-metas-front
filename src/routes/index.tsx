@@ -1,4 +1,6 @@
 import { createBrowserRouter, Navigate, Outlet } from 'react-router'
+import { LoginPage } from '@/features/auth/pages/LoginPage'
+import { RegisterPage } from '@/features/auth/pages/RegisterPage'
 
 function PrivateRoute() {
     const isAuthenticated = Boolean(localStorage.getItem('@ritmo:token'))
@@ -26,19 +28,11 @@ export const router = createBrowserRouter([
         children: [
             {
                 path: '/login',
-                element: (
-                    <div className="min-h-screen bg-zinc-950 text-zinc-50 flex items-center justify-center">
-                        <p>Tela de Login (Em construção na Task #03)</p>
-                    </div>
-                ),
+                element: <LoginPage />,
             },
             {
                 path: '/cadastro',
-                element: (
-                    <div className="min-h-screen bg-zinc-950 text-zinc-50 flex items-center justify-center">
-                        <p>Tela de Cadastro (Em construção na Task #03)</p>
-                    </div>
-                ),
+                element: <RegisterPage />,
             },
         ],
     },
@@ -48,8 +42,19 @@ export const router = createBrowserRouter([
             {
                 path: '/',
                 element: (
-                    <div className="min-h-screen bg-zinc-950 text-zinc-50 flex items-center justify-center">
-                        <p>Dashboard Semanal (Em construção na Task #04)</p>
+                    <div className="min-h-screen bg-[#0A0A0A] text-zinc-50 flex flex-col items-center justify-center gap-4">
+                        <p className="text-sm text-zinc-300">Dashboard Semanal (Em construção na Task #04)</p>
+                        <button
+                            type="button"
+                            onClick={() => {
+                                localStorage.removeItem('@ritmo:token')
+                                localStorage.removeItem('@ritmo:user')
+                                window.location.href = '/login'
+                            }}
+                            className="text-xs text-[#A3E635] hover:underline cursor-pointer"
+                        >
+                            Sair (Limpar sessão de teste)
+                        </button>
                     </div>
                 ),
             },
