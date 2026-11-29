@@ -14,6 +14,8 @@ import { GoalPillList } from '../components/GoalPillList'
 import { DailyHistoryList } from '../components/DailyHistoryList'
 import { BrandLogo } from '@/components/BrandLogo'
 import { useNetworkStatus } from '@/hooks/useNetworkStatus'
+import { CreateGoalDrawer } from '../components/CreateGoalDrawer'
+import type { CreateGoalFormData } from '../schemas/goal.schemas'
 
 type DashboardStatus = 'loading' | 'error' | 'empty' | 'ready'
 
@@ -27,6 +29,7 @@ export function WeekDashboardPage() {
     const [forceOffline, setForceOffline] = useState(false)
     const [lastSyncedTime, setLastSyncedTime] = useState('10:31')
     const [isAvatarMenuOpen, setIsAvatarMenuOpen] = useState(false)
+    const [isCreateDrawerOpen, setIsCreateDrawerOpen] = useState(false)
 
     const isOffline = !isOnline || forceOffline
 
@@ -170,7 +173,37 @@ export function WeekDashboardPage() {
 
     function handleOpenCreateModal() {
         if (isOffline) return
-        alert('Drawer/Modal de Cadastro de Meta será implementado na Task #06.')
+        setIsCreateDrawerOpen(true)
+    }
+    function handleCreateGoal(data: CreateGoalFormData) {
+        const newGoal = {
+            id: `g-${Date.now()}`,
+            title: data.title,
+            desiredWeeklyFrequency: data.desiredWeeklyFrequency,
+            completedCount: 0,
+            completedToday: false,
+        }
+
+        setSummary((prev) => {
+            if (!prev) {
+                return {
+                    weekRangeLabel: '22 a 28 de novembro',
+                    nextWeekStartLabel: '29 de novembro',
+                    completedTotal: 0,
+                    desiredTotal: data.desiredWeeklyFrequency,
+                    goals: [newGoal],
+                    completionsByDay: [],
+                }
+            }
+
+            return {
+                ...prev,
+                desiredTotal: prev.desiredTotal + data.desiredWeeklyFrequency,
+                goals: [...prev.goals, newGoal],
+            }
+        })
+
+        setStatus('ready')
     }
 
     function handleManageGoals() {
@@ -203,7 +236,12 @@ export function WeekDashboardPage() {
                         <button
                             type="button"
                             onClick={handleOpenCreateModal}
-                            className="hidden lg:inline-flex items-center gap-2 bg-primary hover:bg-primary-hover active:bg-primary-pressed text-on-primary font-semibold text-xs sm:text-sm py-2 px-3.5 rounded-sm transition-colors duration-quick cursor-pointer"
+                            disabled={isOffline || status === 'error'}
+                            className={`hidden lg:inline-flex items-center gap-2 font-semibold text-xs sm:text-sm py-2 px-3.5 rounded-sm transition-colors duration-quick ${
+                                isOffline || status === 'error'
+                                    ? 'bg-fill-1 text-text-disabled cursor-not-allowed'
+                                    : 'bg-primary hover:bg-primary-hover active:bg-primary-pressed text-on-primary cursor-pointer'
+                            }`}
                         >
                             <Plus className="w-4 h-4 stroke-[2]" />
                             <span>Cadastrar meta</span>
@@ -343,6 +381,12 @@ export function WeekDashboardPage() {
                     offline
                 </button>
             </div>
+
+            <CreateGoalDrawer
+                isOpen={isCreateDrawerOpen}
+                onClose={() => setIsCreateDrawerOpen(false)}
+                onCreateGoal={handleCreateGoal}
+            />
         </div>
     )
 }
