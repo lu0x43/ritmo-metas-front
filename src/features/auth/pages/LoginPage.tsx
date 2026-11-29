@@ -6,7 +6,7 @@ import { Loader2, AlertCircle, Eye, EyeOff } from 'lucide-react'
 import { loginSchema, type LoginFormData } from '../schemas/auth.schemas'
 import { authService } from '../services/auth.service'
 import { GoogleSso } from '../components/GoogleSSO'
-import logoRitmo from '@/assets/logo.svg'
+import { BrandLogo } from '@/components/BrandLogo'
 
 export function LoginPage() {
     const navigate = useNavigate()
@@ -38,9 +38,8 @@ export function LoginPage() {
     return (
         <main className="min-h-screen w-full bg-[#0A0A0A] text-zinc-100 flex flex-col justify-center px-5 py-8 sm:items-center">
             <div className="w-full max-w-[360px] mx-auto space-y-6">
-                {/* Cabeçalho Mobile-First (Alinhado à esquerda como no Figma) */}
                 <header className="space-y-4">
-                    <img src={logoRitmo} alt="Ritmo" className="h-7 w-auto select-none" />
+                    <BrandLogo showWordmark size="lg" />
                     <div className="space-y-1.5">
                         <h1 className="text-2xl sm:text-[26px] font-bold tracking-tight text-white">Entrar</h1>
                         <p className="text-sm text-zinc-400 leading-relaxed">
@@ -49,10 +48,8 @@ export function LoginPage() {
                     </div>
                 </header>
 
-                {/* Botão Google SSO no topo */}
                 <GoogleSso onSuccess={() => navigate('/')} onError={setAuthError} />
 
-                {/* Alerta de erro posicionado exatamente entre o Google e o divisor */}
                 {authError && (
                     <div
                         role="alert"
@@ -63,7 +60,6 @@ export function LoginPage() {
                     </div>
                 )}
 
-                {/* Divisor */}
                 <div className="relative">
                     <div className="absolute inset-0 flex items-center">
                         <span className="w-full border-t border-zinc-800/80" />
@@ -73,7 +69,6 @@ export function LoginPage() {
                     </div>
                 </div>
 
-                {/* Formulário */}
                 <form onSubmit={handleSubmit(onSubmit)} className="space-y-4" noValidate>
                     <div className="space-y-1.5">
                         <label htmlFor="email" className="block text-xs font-medium text-zinc-200">
