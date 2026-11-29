@@ -175,14 +175,8 @@ export function WeekDashboardPage() {
         if (isOffline) return
         setIsCreateDrawerOpen(true)
     }
-    function handleCreateGoal(data: CreateGoalFormData) {
-        const newGoal = {
-            id: `g-${Date.now()}`,
-            title: data.title,
-            desiredWeeklyFrequency: data.desiredWeeklyFrequency,
-            completedCount: 0,
-            completedToday: false,
-        }
+    async function handleCreateGoal(data: CreateGoalFormData) {
+        const newGoal = await goalsService.createGoal(data)
 
         setSummary((prev) => {
             if (!prev) {
@@ -190,7 +184,7 @@ export function WeekDashboardPage() {
                     weekRangeLabel: '22 a 28 de novembro',
                     nextWeekStartLabel: '29 de novembro',
                     completedTotal: 0,
-                    desiredTotal: data.desiredWeeklyFrequency,
+                    desiredTotal: newGoal.desiredWeeklyFrequency,
                     goals: [newGoal],
                     completionsByDay: [],
                 }
@@ -198,7 +192,7 @@ export function WeekDashboardPage() {
 
             return {
                 ...prev,
-                desiredTotal: prev.desiredTotal + data.desiredWeeklyFrequency,
+                desiredTotal: prev.desiredTotal + newGoal.desiredWeeklyFrequency,
                 goals: [...prev.goals, newGoal],
             }
         })
@@ -384,6 +378,7 @@ export function WeekDashboardPage() {
 
             <CreateGoalDrawer
                 isOpen={isCreateDrawerOpen}
+                existingGoalTitles={summary?.goals.map((g) => g.title) ?? []}
                 onClose={() => setIsCreateDrawerOpen(false)}
                 onCreateGoal={handleCreateGoal}
             />

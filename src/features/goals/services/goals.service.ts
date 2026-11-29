@@ -173,4 +173,20 @@ export const goalsService = {
 
         return structuredClone(MOCK_DEFAULT_DATA)
     },
+
+    async createGoal(payload: { title: string; desiredWeeklyFrequency: number }) {
+        await delay(500)
+
+        if (!navigator.onLine) {
+            throw new Error('Não deu pra salvar a meta. Confira a conexão e tente de novo.')
+        }
+
+        return {
+            id: `g-${Date.now()}`,
+            title: payload.title.trim(),
+            desiredWeeklyFrequency: payload.desiredWeeklyFrequency,
+            completedCount: 0,
+            completedToday: false,
+        }
+    },
 }
