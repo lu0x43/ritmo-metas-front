@@ -13,6 +13,7 @@ import { CreateGoalDrawer } from '../components/CreateGoalDrawer'
 import type { CreateGoalFormData } from '../schemas/goal.schemas'
 import { BrandLogo } from '@/components/BrandLogo'
 import { useNetworkStatus } from '@/hooks/useNetworkStatus'
+import { ManageGoalsView } from '../components/ManageGoalsView'
 
 type DashboardStatus = 'loading' | 'error' | 'empty' | 'ready'
 
@@ -25,6 +26,7 @@ export function WeekDashboardPage() {
     const [lastSyncedTime, setLastSyncedTime] = useState('10:31')
     const [isAvatarMenuOpen, setIsAvatarMenuOpen] = useState(false)
     const [isCreateDrawerOpen, setIsCreateDrawerOpen] = useState(false)
+    const [isManagingGoals, setIsManagingGoals] = useState(false)
 
     const isOffline = !isOnline
 
@@ -171,6 +173,10 @@ export function WeekDashboardPage() {
         setIsCreateDrawerOpen(true)
     }
 
+    function handleManageGoals() {
+        setIsManagingGoals(true)
+    }
+
     async function handleCreateGoal(data: CreateGoalFormData) {
         const newGoal = await goalsService.createGoal(data)
 
@@ -196,8 +202,41 @@ export function WeekDashboardPage() {
         setStatus('ready')
     }
 
-    function handleManageGoals() {
-        alert('Teste')
+    async function handleDeleteGoal(goalId: string) {
+        await goalsService.deleteGoal(goalId)
+        setSummary((prev) => {
+            if (!prev) return prev
+
+            const remainingGoals = prev.goals.filter((g) => g.id !== goalId)
+            const updatedDays = prev.completionsByDay
+                .map((day) => ({
+                    ...day,
+                    items: day.items.filter((item) => item.goalId !== goalId),
+                }))
+                .filter((day) => day.items.length > 0)
+
+            const newCompletedTotal = remainingGoals.reduce(
+                (acc, g) => acc + g.completedCount,
+                0,
+            )
+            const newDesiredTotal = remainingGoals.reduce(
+                (acc, g) => acc + g.desiredWeeklyFrequency,
+                0,
+            )
+
+            if (remainingGoals.length === 0) {
+                setIsManagingGoals(false)
+                setStatus('empty')
+            }
+
+            return {
+                ...prev,
+                completedTotal: newCompletedTotal,
+                desiredTotal: newDesiredTotal,
+                goals: remainingGoals,
+                completionsByDay: updatedDays,
+            }
+        })
     }
 
     const showMobileBottomBar = status === 'ready' || status === 'loading' || status === 'error'
@@ -205,7 +244,11 @@ export function WeekDashboardPage() {
 
     return (
         <div className="min-h-screen w-full bg-bg text-text flex flex-col">
-            <header className="w-full max-w-5xl mx-auto px-5 pt-6 pb-4 flex items-center justify-between gap-4">
+            <header
+                className={`w-full max-w-5xl mx-auto px-5 pt-6 pb-4 items-center justify-between gap-4 ${
+                    isManagingGoals ? 'hidden lg:flex' : 'flex'
+                }`}
+            >
                 <div className="flex items-center gap-3 min-w-0 h-9">
                     <BrandLogo size="lg" showWordmark={status === 'empty'} />
 
@@ -267,7 +310,7 @@ export function WeekDashboardPage() {
                 </div>
             </header>
 
-            {isOffline && status === 'ready' && (
+            {isOffline && status === 'ready' && !isManagingGoals && (
                 <div className="w-full max-w-5xl mx-auto px-5 pb-4">
                     <div
                         role="status"
@@ -283,39 +326,51 @@ export function WeekDashboardPage() {
             )}
 
             <main className="flex-1 flex flex-col w-full">
-                {status === 'loading' && <WeekDashboardSkeleton />}
+                {isManagingGoals && summary ? (
+                    <ManageGoalsView
+                        goals={summary.goals}
+                        isLoading={status === 'loading'}
+                        isOffline={isOffline}
+                        onBack={() => setIsManagingGoals(false)}
+                        onDeleteGoal={handleDeleteGoal}
+                    />
+                ) : (
+                    <>
+                        {status === 'loading' && <WeekDashboardSkeleton />}
 
-                {status === 'error' && <WeekErrorState onRetry={loadWeek} />}
+                        {status === 'error' && <WeekErrorState onRetry={loadWeek} />}
 
-                {status === 'empty' && <EmptyWeekState onOpenCreateModal={handleOpenCreateModal} />}
+                        {status === 'empty' && <EmptyWeekState onOpenCreateModal={handleOpenCreateModal} />}
 
-                {status === 'ready' && summary && (
-                    <div className="w-full max-w-5xl mx-auto px-5 pt-2 pb-24 lg:pb-12">
-                        <div className="grid grid-cols-1 lg:grid-cols-[380px_1fr] gap-8 lg:gap-12">
-                            <section className="space-y-5">
-                                <WeeklyProgressBar
-                                    completed={summary.completedTotal}
-                                    total={summary.desiredTotal}
-                                    nextWeekStartLabel={summary.nextWeekStartLabel}
-                                />
+                        {status === 'ready' && summary && (
+                            <div className="w-full max-w-5xl mx-auto px-5 pt-2 pb-24 lg:pb-12">
+                                <div className="grid grid-cols-1 lg:grid-cols-[380px_1fr] gap-8 lg:gap-12">
+                                    <section className="space-y-5">
+                                        <WeeklyProgressBar
+                                            completed={summary.completedTotal}
+                                            total={summary.desiredTotal}
+                                            nextWeekStartLabel={summary.nextWeekStartLabel}
+                                        />
 
-                                <GoalPillList
-                                    goals={summary.goals}
-                                    disabled={isOffline}
-                                    onCompleteGoal={handleCompleteGoal}
-                                    onManageGoals={handleManageGoals}
-                                />
-                            </section>
+                                        <GoalPillList
+                                            goals={summary.goals}
+                                            disabled={isOffline}
+                                            onCompleteGoal={handleCompleteGoal}
+                                            onManageGoals={handleManageGoals}
+                                        />
+                                    </section>
 
-                            <section className="lg:border-l lg:border-divider lg:pl-12">
-                                <DailyHistoryList
-                                    days={summary.completionsByDay}
-                                    disabled={isOffline}
-                                    onUndoCompletion={handleUndoCompletion}
-                                />
-                            </section>
-                        </div>
-                    </div>
+                                    <section className="lg:border-l lg:border-divider lg:pl-12">
+                                        <DailyHistoryList
+                                            days={summary.completionsByDay}
+                                            disabled={isOffline}
+                                            onUndoCompletion={handleUndoCompletion}
+                                        />
+                                    </section>
+                                </div>
+                            </div>
+                        )}
+                    </>
                 )}
             </main>
 
