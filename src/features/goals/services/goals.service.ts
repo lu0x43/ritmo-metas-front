@@ -98,4 +98,15 @@ export const goalsService = {
             completedToday: false,
         }
     },
+
+    async deleteGoal(goalId: string) {
+        // TODO: Substituir pelo endpoint DELETE /goals/:id quando o back-end estiver integrado
+        await delay(450)
+
+        if (!navigator.onLine) {
+            throw new Error('Não deu pra excluir a meta. Confira a conexão.')
+        }
+
+        return { id: goalId }
+    },
 }
