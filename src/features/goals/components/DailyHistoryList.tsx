@@ -17,8 +17,9 @@ export function DailyHistoryList({
             <h2 className="text-lg sm:text-xl font-semibold text-text tracking-tight">Sua semana</h2>
 
             {days.length === 0 ? (
-                <p className="text-xs sm:text-sm text-text-muted">
-                    Você ainda não completou nenhuma meta nesta semana.
+                <p className="text-xs sm:text-sm text-text-muted leading-relaxed max-w-md">
+                    Você ainda não completou nenhuma meta nesta semana. Quando fizer uma, toque nela aqui em
+                    cima.
                 </p>
             ) : (
                 <div className="space-y-6">

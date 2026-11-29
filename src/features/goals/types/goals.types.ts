@@ -23,6 +23,7 @@ export interface DailyCompletions {
 
 export interface WeeklySummary {
     weekRangeLabel: string
+    nextWeekStartLabel: string
     completedTotal: number
     desiredTotal: number
     goals: WeeklyGoal[]

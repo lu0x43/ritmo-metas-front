@@ -1,11 +1,19 @@
 import type { WeeklySummary } from '../types/goals.types'
 
-export type MockDashboardScenario = 'default' | 'single' | 'many' | 'empty' | 'error'
+export type MockDashboardScenario =
+    | 'default'
+    | 'single'
+    | 'many'
+    | 'unstarted'
+    | 'completed'
+    | 'empty'
+    | 'error'
 
 const delay = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms))
 
 const MOCK_DEFAULT_DATA: WeeklySummary = {
     weekRangeLabel: '22 a 28 de novembro',
+    nextWeekStartLabel: '29 de novembro',
     completedTotal: 19,
     desiredTotal: 32,
     goals: [
@@ -78,6 +86,7 @@ const MOCK_DEFAULT_DATA: WeeklySummary = {
 
 const MOCK_SINGLE_DATA: WeeklySummary = {
     weekRangeLabel: '22 a 28 de novembro',
+    nextWeekStartLabel: '29 de novembro',
     completedTotal: 1,
     desiredTotal: 5,
     goals: [
@@ -97,6 +106,7 @@ const MOCK_SINGLE_DATA: WeeklySummary = {
 
 const MOCK_MANY_DATA: WeeklySummary = {
     weekRangeLabel: '22 a 28 de novembro',
+    nextWeekStartLabel: '29 de novembro',
     completedTotal: 30,
     desiredTotal: 59,
     goals: [
@@ -111,6 +121,32 @@ const MOCK_MANY_DATA: WeeklySummary = {
     completionsByDay: MOCK_DEFAULT_DATA.completionsByDay.slice(0, 2),
 }
 
+const MOCK_UNSTARTED_DATA: WeeklySummary = {
+    weekRangeLabel: '22 a 28 de novembro',
+    nextWeekStartLabel: '29 de novembro',
+    completedTotal: 0,
+    desiredTotal: 32,
+    goals: MOCK_DEFAULT_DATA.goals.map((g) => ({
+        ...g,
+        completedCount: 0,
+        completedToday: false,
+    })),
+    completionsByDay: [],
+}
+
+const MOCK_COMPLETED_DATA: WeeklySummary = {
+    weekRangeLabel: '22 a 28 de novembro',
+    nextWeekStartLabel: '29 de novembro',
+    completedTotal: 32,
+    desiredTotal: 32,
+    goals: MOCK_DEFAULT_DATA.goals.map((g) => ({
+        ...g,
+        completedCount: g.desiredWeeklyFrequency,
+        completedToday: true,
+    })),
+    completionsByDay: MOCK_DEFAULT_DATA.completionsByDay.slice(0, 2),
+}
+
 export const goalsService = {
     async getWeeklySummary(scenario: MockDashboardScenario = 'default'): Promise<WeeklySummary> {
         await delay(500)
@@ -122,6 +158,7 @@ export const goalsService = {
         if (scenario === 'empty') {
             return {
                 weekRangeLabel: '22 a 28 de novembro',
+                nextWeekStartLabel: '29 de novembro',
                 completedTotal: 0,
                 desiredTotal: 0,
                 goals: [],
@@ -131,6 +168,8 @@ export const goalsService = {
 
         if (scenario === 'single') return structuredClone(MOCK_SINGLE_DATA)
         if (scenario === 'many') return structuredClone(MOCK_MANY_DATA)
+        if (scenario === 'unstarted') return structuredClone(MOCK_UNSTARTED_DATA)
+        if (scenario === 'completed') return structuredClone(MOCK_COMPLETED_DATA)
 
         return structuredClone(MOCK_DEFAULT_DATA)
     },

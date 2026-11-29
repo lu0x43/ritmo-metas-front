@@ -182,7 +182,7 @@ export function WeekDashboardPage() {
 
     return (
         <div className="min-h-screen w-full bg-bg text-text flex flex-col">
-            {/* Header único e estável em todos os estados */}
+
             <header className="w-full max-w-5xl mx-auto px-5 pt-6 pb-4 flex items-center justify-between gap-4">
                 <div className="flex items-center gap-3 min-w-0 h-9">
                     <BrandLogo size="lg" showWordmark={status === 'empty'} />
@@ -240,7 +240,6 @@ export function WeekDashboardPage() {
                 </div>
             </header>
 
-            {/* Banner Offline */}
             {isOffline && status === 'ready' && (
                 <div className="w-full max-w-5xl mx-auto px-5 pb-4">
                     <div
@@ -256,7 +255,6 @@ export function WeekDashboardPage() {
                 </div>
             )}
 
-            {/* Conteúdo Principal */}
             <main className="flex-1 flex flex-col w-full">
                 {status === 'loading' && <WeekDashboardSkeleton />}
 
@@ -271,6 +269,7 @@ export function WeekDashboardPage() {
                                 <WeeklyProgressBar
                                     completed={summary.completedTotal}
                                     total={summary.desiredTotal}
+                                    nextWeekStartLabel={summary.nextWeekStartLabel}
                                 />
 
                                 <GoalPillList
@@ -293,7 +292,6 @@ export function WeekDashboardPage() {
                 )}
             </main>
 
-            {/* Barra Fixa Mobile inferior */}
             {showMobileBottomBar && (
                 <div className="lg:hidden fixed bottom-0 inset-x-0 p-5 bg-gradient-to-t from-bg via-bg/95 to-transparent z-20">
                     <button
@@ -312,9 +310,8 @@ export function WeekDashboardPage() {
                 </div>
             )}
 
-            {/* Barra de teste de estados */}
             <div className="fixed bottom-20 right-5 z-40 flex flex-wrap items-center gap-1 bg-surface/95 border border-border px-2 py-1 rounded-sm text-[10px] text-text-muted shadow-sheet">
-                {(['default', 'single', 'many', 'empty', 'error'] as const).map((item) => (
+                {(['default', 'single', 'many', 'unstarted', 'completed', 'empty', 'error'] as const).map((item) => (
                     <button
                         key={item}
                         type="button"
