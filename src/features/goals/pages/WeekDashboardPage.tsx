@@ -1,10 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { useNavigate } from 'react-router'
 import { Plus, LogOut, Info } from 'lucide-react'
-import {
-    goalsService,
-    type MockDashboardScenario,
-} from '../services/goals.service'
+import { goalsService } from '../services/goals.service'
 import type { WeeklySummary } from '../types/goals.types'
 import { EmptyWeekState } from '../components/EmptyWeekState'
 import { WeekDashboardSkeleton } from '../components/WeekDashboardSkeleton'
@@ -12,10 +9,10 @@ import { WeekErrorState } from '../components/WeekErrorState'
 import { WeeklyProgressBar } from '../components/WeeklyProgressBar'
 import { GoalPillList } from '../components/GoalPillList'
 import { DailyHistoryList } from '../components/DailyHistoryList'
-import { BrandLogo } from '@/components/BrandLogo'
-import { useNetworkStatus } from '@/hooks/useNetworkStatus'
 import { CreateGoalDrawer } from '../components/CreateGoalDrawer'
 import type { CreateGoalFormData } from '../schemas/goal.schemas'
+import { BrandLogo } from '@/components/BrandLogo'
+import { useNetworkStatus } from '@/hooks/useNetworkStatus'
 
 type DashboardStatus = 'loading' | 'error' | 'empty' | 'ready'
 
@@ -25,13 +22,11 @@ export function WeekDashboardPage() {
 
     const [status, setStatus] = useState<DashboardStatus>('loading')
     const [summary, setSummary] = useState<WeeklySummary | null>(null)
-    const [scenario, setScenario] = useState<MockDashboardScenario>('default')
-    const [forceOffline, setForceOffline] = useState(false)
     const [lastSyncedTime, setLastSyncedTime] = useState('10:31')
     const [isAvatarMenuOpen, setIsAvatarMenuOpen] = useState(false)
     const [isCreateDrawerOpen, setIsCreateDrawerOpen] = useState(false)
 
-    const isOffline = !isOnline || forceOffline
+    const isOffline = !isOnline
 
     const userInitials = useMemo(() => {
         try {
@@ -48,10 +43,10 @@ export function WeekDashboardPage() {
         }
     }, [])
 
-    const loadWeek = useCallback(async (selectedScenario: MockDashboardScenario) => {
+    const loadWeek = useCallback(async () => {
         try {
             setStatus('loading')
-            const data = await goalsService.getWeeklySummary(selectedScenario)
+            const data = await goalsService.getWeeklySummary()
             setSummary(data)
 
             const now = new Date()
@@ -66,8 +61,8 @@ export function WeekDashboardPage() {
     }, [])
 
     useEffect(() => {
-        loadWeek(scenario)
-    }, [loadWeek, scenario])
+        loadWeek()
+    }, [loadWeek])
 
     function handleCompleteGoal(goalId: string) {
         if (!summary || isOffline) return
@@ -175,6 +170,7 @@ export function WeekDashboardPage() {
         if (isOffline) return
         setIsCreateDrawerOpen(true)
     }
+
     async function handleCreateGoal(data: CreateGoalFormData) {
         const newGoal = await goalsService.createGoal(data)
 
@@ -201,7 +197,7 @@ export function WeekDashboardPage() {
     }
 
     function handleManageGoals() {
-        alert('Tela/Drawer de Gerenciar Metas será implementada na Task #07.')
+        alert('Teste')
     }
 
     const showMobileBottomBar = status === 'ready' || status === 'loading' || status === 'error'
@@ -209,7 +205,6 @@ export function WeekDashboardPage() {
 
     return (
         <div className="min-h-screen w-full bg-bg text-text flex flex-col">
-
             <header className="w-full max-w-5xl mx-auto px-5 pt-6 pb-4 flex items-center justify-between gap-4">
                 <div className="flex items-center gap-3 min-w-0 h-9">
                     <BrandLogo size="lg" showWordmark={status === 'empty'} />
@@ -290,7 +285,7 @@ export function WeekDashboardPage() {
             <main className="flex-1 flex flex-col w-full">
                 {status === 'loading' && <WeekDashboardSkeleton />}
 
-                {status === 'error' && <WeekErrorState onRetry={() => loadWeek(scenario)} />}
+                {status === 'error' && <WeekErrorState onRetry={loadWeek} />}
 
                 {status === 'empty' && <EmptyWeekState onOpenCreateModal={handleOpenCreateModal} />}
 
@@ -341,40 +336,6 @@ export function WeekDashboardPage() {
                     </button>
                 </div>
             )}
-
-            <div className="fixed bottom-20 right-5 z-40 flex flex-wrap items-center gap-1 bg-surface/95 border border-border px-2 py-1 rounded-sm text-[10px] text-text-muted shadow-sheet">
-                {(['default', 'single', 'many', 'unstarted', 'completed', 'empty', 'error'] as const).map((item) => (
-                    <button
-                        key={item}
-                        type="button"
-                        onClick={() => {
-                            setForceOffline(false)
-                            setScenario(item)
-                        }}
-                        className={`px-2 py-0.5 rounded capitalize cursor-pointer ${
-                            scenario === item && !forceOffline
-                                ? 'bg-primary text-on-primary font-semibold'
-                                : 'hover:text-text'
-                        }`}
-                    >
-                        {item}
-                    </button>
-                ))}
-                <button
-                    type="button"
-                    onClick={() => {
-                        setScenario('default')
-                        setForceOffline((prev) => !prev)
-                    }}
-                    className={`px-2 py-0.5 rounded cursor-pointer ${
-                        forceOffline
-                            ? 'bg-amber-400 text-on-primary font-semibold'
-                            : 'hover:text-text'
-                    }`}
-                >
-                    offline
-                </button>
-            </div>
 
             <CreateGoalDrawer
                 isOpen={isCreateDrawerOpen}

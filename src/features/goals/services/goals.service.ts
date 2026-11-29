@@ -1,17 +1,8 @@
 import type { WeeklySummary } from '../types/goals.types'
 
-export type MockDashboardScenario =
-    | 'default'
-    | 'single'
-    | 'many'
-    | 'unstarted'
-    | 'completed'
-    | 'empty'
-    | 'error'
-
 const delay = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms))
 
-const MOCK_DEFAULT_DATA: WeeklySummary = {
+const INITIAL_WEEKLY_SUMMARY: WeeklySummary = {
     weekRangeLabel: '22 a 28 de novembro',
     nextWeekStartLabel: '29 de novembro',
     completedTotal: 19,
@@ -84,98 +75,16 @@ const MOCK_DEFAULT_DATA: WeeklySummary = {
     ],
 }
 
-const MOCK_SINGLE_DATA: WeeklySummary = {
-    weekRangeLabel: '22 a 28 de novembro',
-    nextWeekStartLabel: '29 de novembro',
-    completedTotal: 1,
-    desiredTotal: 5,
-    goals: [
-        { id: 'g1', title: 'Meditar', desiredWeeklyFrequency: 5, completedCount: 1, completedToday: true },
-    ],
-    completionsByDay: [
-        {
-            date: '2026-11-26',
-            label: 'Hoje',
-            formattedDate: '26 de novembro',
-            items: [
-                { id: 'c1', goalId: 'g1', title: 'Meditar', completedAt: '07:40', isToday: true },
-            ],
-        },
-    ],
-}
-
-const MOCK_MANY_DATA: WeeklySummary = {
-    weekRangeLabel: '22 a 28 de novembro',
-    nextWeekStartLabel: '29 de novembro',
-    completedTotal: 30,
-    desiredTotal: 59,
-    goals: [
-        ...MOCK_DEFAULT_DATA.goals,
-        { id: 'g9', title: 'Caminhar 30 minutos', desiredWeeklyFrequency: 5, completedCount: 2, completedToday: false },
-        { id: 'g10', title: 'Tomar vitaminas', desiredWeeklyFrequency: 7, completedCount: 4, completedToday: false },
-        { id: 'g11', title: 'Escrever no diário', desiredWeeklyFrequency: 3, completedCount: 1, completedToday: false },
-        { id: 'g12', title: 'Arrumar a casa', desiredWeeklyFrequency: 2, completedCount: 1, completedToday: false },
-        { id: 'g13', title: 'Desligar o celular às 22h', desiredWeeklyFrequency: 7, completedCount: 3, completedToday: false },
-        { id: 'g14', title: 'Alongar', desiredWeeklyFrequency: 3, completedCount: 0, completedToday: false },
-    ],
-    completionsByDay: MOCK_DEFAULT_DATA.completionsByDay.slice(0, 2),
-}
-
-const MOCK_UNSTARTED_DATA: WeeklySummary = {
-    weekRangeLabel: '22 a 28 de novembro',
-    nextWeekStartLabel: '29 de novembro',
-    completedTotal: 0,
-    desiredTotal: 32,
-    goals: MOCK_DEFAULT_DATA.goals.map((g) => ({
-        ...g,
-        completedCount: 0,
-        completedToday: false,
-    })),
-    completionsByDay: [],
-}
-
-const MOCK_COMPLETED_DATA: WeeklySummary = {
-    weekRangeLabel: '22 a 28 de novembro',
-    nextWeekStartLabel: '29 de novembro',
-    completedTotal: 32,
-    desiredTotal: 32,
-    goals: MOCK_DEFAULT_DATA.goals.map((g) => ({
-        ...g,
-        completedCount: g.desiredWeeklyFrequency,
-        completedToday: true,
-    })),
-    completionsByDay: MOCK_DEFAULT_DATA.completionsByDay.slice(0, 2),
-}
-
 export const goalsService = {
-    async getWeeklySummary(scenario: MockDashboardScenario = 'default'): Promise<WeeklySummary> {
-        await delay(500)
-
-        if (scenario === 'error') {
-            throw new Error('Não foi possível carregar o resumo da sua semana.')
-        }
-
-        if (scenario === 'empty') {
-            return {
-                weekRangeLabel: '22 a 28 de novembro',
-                nextWeekStartLabel: '29 de novembro',
-                completedTotal: 0,
-                desiredTotal: 0,
-                goals: [],
-                completionsByDay: [],
-            }
-        }
-
-        if (scenario === 'single') return structuredClone(MOCK_SINGLE_DATA)
-        if (scenario === 'many') return structuredClone(MOCK_MANY_DATA)
-        if (scenario === 'unstarted') return structuredClone(MOCK_UNSTARTED_DATA)
-        if (scenario === 'completed') return structuredClone(MOCK_COMPLETED_DATA)
-
-        return structuredClone(MOCK_DEFAULT_DATA)
+    async getWeeklySummary(): Promise<WeeklySummary> {
+        // TODO: Substituir pelo endpoint GET /weeks/current quando o back-end estiver integrado
+        await delay(400)
+        return structuredClone(INITIAL_WEEKLY_SUMMARY)
     },
 
     async createGoal(payload: { title: string; desiredWeeklyFrequency: number }) {
-        await delay(500)
+        // TODO: Substituir pelo endpoint POST /goals quando o back-end estiver integrado
+        await delay(400)
 
         if (!navigator.onLine) {
             throw new Error('Não deu pra salvar a meta. Confira a conexão e tente de novo.')
