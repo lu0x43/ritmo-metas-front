@@ -9,6 +9,9 @@ import type { WeeklySummary } from '../types/goals.types'
 import { EmptyWeekState } from '../components/EmptyWeekState'
 import { WeekDashboardSkeleton } from '../components/WeekDashboardSkeleton'
 import { WeekErrorState } from '../components/WeekErrorState'
+import { WeeklyProgressBar } from '../components/WeeklyProgressBar'
+import { GoalPillList } from '../components/GoalPillList'
+import { DailyHistoryList } from '../components/DailyHistoryList'
 import { BrandLogo } from '@/components/BrandLogo'
 import { useNetworkStatus } from '@/hooks/useNetworkStatus'
 
@@ -63,6 +66,102 @@ export function WeekDashboardPage() {
         loadWeek(scenario)
     }, [loadWeek, scenario])
 
+    function handleCompleteGoal(goalId: string) {
+        if (!summary || isOffline) return
+
+        const targetGoal = summary.goals.find((g) => g.id === goalId)
+        if (!targetGoal || targetGoal.completedCount >= targetGoal.desiredWeeklyFrequency) return
+
+        const nowTime = new Date().toLocaleTimeString('pt-BR', {
+            hour: '2-digit',
+            minute: '2-digit',
+        })
+        const newCompletionId = `c-${Date.now()}`
+
+        setSummary((prev) => {
+            if (!prev) return prev
+
+            const updatedGoals = prev.goals.map((g) =>
+                g.id === goalId
+                    ? { ...g, completedCount: g.completedCount + 1, completedToday: true }
+                    : g,
+            )
+
+            const todayIndex = prev.completionsByDay.findIndex((d) => d.label === 'Hoje')
+            const newItem = {
+                id: newCompletionId,
+                goalId,
+                title: targetGoal.title,
+                completedAt: nowTime,
+                isToday: true,
+            }
+
+            let updatedDays = [...prev.completionsByDay]
+            if (todayIndex >= 0) {
+                updatedDays[todayIndex] = {
+                    ...updatedDays[todayIndex],
+                    items: [newItem, ...updatedDays[todayIndex].items],
+                }
+            } else {
+                updatedDays = [
+                    {
+                        date: new Date().toISOString().slice(0, 10),
+                        label: 'Hoje',
+                        formattedDate: '26 de novembro',
+                        items: [newItem],
+                    },
+                    ...updatedDays,
+                ]
+            }
+
+            return {
+                ...prev,
+                completedTotal: prev.completedTotal + 1,
+                goals: updatedGoals,
+                completionsByDay: updatedDays,
+            }
+        })
+    }
+
+    function handleUndoCompletion(completionId: string, goalId: string) {
+        if (!summary || isOffline) return
+
+        setSummary((prev) => {
+            if (!prev) return prev
+
+            let wasTodayItem = false
+            const updatedDays = prev.completionsByDay
+                .map((day) => {
+                    const filtered = day.items.filter((item) => {
+                        if (item.id === completionId) {
+                            wasTodayItem = day.label === 'Hoje'
+                            return false
+                        }
+                        return true
+                    })
+                    return { ...day, items: filtered }
+                })
+                .filter((day) => day.items.length > 0)
+
+            const updatedGoals = prev.goals.map((g) =>
+                g.id === goalId
+                    ? {
+                        ...g,
+                        completedCount: Math.max(0, g.completedCount - 1),
+                        completedToday: wasTodayItem ? false : g.completedToday,
+                    }
+                    : g,
+            )
+
+            return {
+                ...prev,
+                completedTotal: Math.max(0, prev.completedTotal - 1),
+                goals: updatedGoals,
+                completionsByDay: updatedDays,
+            }
+        })
+    }
+
     function handleLogout() {
         localStorage.removeItem('@ritmo:token')
         localStorage.removeItem('@ritmo:user')
@@ -71,25 +170,29 @@ export function WeekDashboardPage() {
 
     function handleOpenCreateModal() {
         if (isOffline) return
-        alert('Modal de Cadastro de Meta será implementado na Task #06.')
+        alert('Drawer/Modal de Cadastro de Meta será implementado na Task #06.')
+    }
+
+    function handleManageGoals() {
+        alert('Tela/Drawer de Gerenciar Metas será implementada na Task #07.')
     }
 
     const showMobileBottomBar = status === 'ready' || status === 'loading' || status === 'error'
     const isBottomButtonDisabled = status === 'loading' || status === 'error' || isOffline
 
     return (
-        <div className="min-h-screen w-full bg-[#0A0A0A] text-zinc-100 flex flex-col">
+        <div className="min-h-screen w-full bg-bg text-text flex flex-col">
             {/* Header único e estável em todos os estados */}
             <header className="w-full max-w-5xl mx-auto px-5 pt-6 pb-4 flex items-center justify-between gap-4">
                 <div className="flex items-center gap-3 min-w-0 h-9">
                     <BrandLogo size="lg" showWordmark={status === 'empty'} />
 
                     {status === 'loading' && (
-                        <div className="h-5 w-40 bg-[#18181B] rounded-full animate-pulse" />
+                        <div className="h-5 w-40 bg-fill-1 rounded-full animate-pulse" />
                     )}
 
                     {(status === 'ready' || status === 'error') && (
-                        <h1 className="text-lg sm:text-xl font-bold tracking-tight text-white truncate">
+                        <h1 className="text-lg sm:text-xl font-semibold tracking-tight text-text truncate">
                             {summary?.weekRangeLabel ?? '22 a 28 de novembro'}
                         </h1>
                     )}
@@ -100,32 +203,32 @@ export function WeekDashboardPage() {
                         <button
                             type="button"
                             onClick={handleOpenCreateModal}
-                            className="hidden lg:inline-flex items-center gap-2 bg-[#A3E635] hover:bg-[#bef264] text-zinc-950 font-semibold text-xs py-2 px-3.5 rounded-lg transition-colors cursor-pointer"
+                            className="hidden lg:inline-flex items-center gap-2 bg-primary hover:bg-primary-hover active:bg-primary-pressed text-on-primary font-semibold text-xs sm:text-sm py-2 px-3.5 rounded-sm transition-colors duration-quick cursor-pointer"
                         >
-                            <Plus className="w-4 h-4 stroke-[2.5]" />
+                            <Plus className="w-4 h-4 stroke-[2]" />
                             <span>Cadastrar meta</span>
                         </button>
                     )}
 
                     {status === 'loading' ? (
-                        <div className="w-9 h-9 rounded-full bg-[#18181B] animate-pulse" />
+                        <div className="w-9 h-9 rounded-full bg-fill-1 animate-pulse" />
                     ) : (
                         <div className="relative">
                             <button
                                 type="button"
                                 onClick={() => setIsAvatarMenuOpen((prev) => !prev)}
                                 aria-label="Menu do usuário"
-                                className="w-9 h-9 rounded-full bg-[#18181B] border border-zinc-800 hover:border-zinc-700 text-xs font-medium text-zinc-200 flex items-center justify-center transition-colors cursor-pointer"
+                                className="w-9 h-9 rounded-full bg-fill-1 border border-border hover:border-border-hover text-xs font-medium text-text flex items-center justify-center transition-colors duration-quick cursor-pointer"
                             >
                                 {userInitials}
                             </button>
 
                             {isAvatarMenuOpen && (
-                                <div className="absolute right-0 mt-2 w-40 bg-[#141414] border border-zinc-800 rounded-lg shadow-xl py-1 z-30">
+                                <div className="absolute right-0 mt-2 w-40 bg-surface border border-border rounded-md shadow-sheet py-1 z-30">
                                     <button
                                         type="button"
                                         onClick={handleLogout}
-                                        className="w-full px-3.5 py-2 text-left text-xs text-red-400 hover:bg-zinc-900 flex items-center gap-2 cursor-pointer"
+                                        className="w-full px-3.5 py-2 text-left text-xs text-danger hover:bg-tint-hover-soft flex items-center gap-2 cursor-pointer"
                                     >
                                         <LogOut className="w-3.5 h-3.5" />
                                         <span>Sair da conta</span>
@@ -137,13 +240,14 @@ export function WeekDashboardPage() {
                 </div>
             </header>
 
+            {/* Banner Offline */}
             {isOffline && status === 'ready' && (
                 <div className="w-full max-w-5xl mx-auto px-5 pb-4">
                     <div
                         role="status"
-                        className="w-full bg-[#141414] border border-zinc-800/90 rounded-xl px-4 py-3.5 flex items-start sm:items-center gap-3 text-xs sm:text-sm text-zinc-300 leading-relaxed"
+                        className="w-full bg-surface border border-border rounded-md px-4 py-3.5 flex items-start sm:items-center gap-3 text-xs sm:text-sm text-text-muted leading-relaxed"
                     >
-                        <Info className="w-4 h-4 text-zinc-400 shrink-0 mt-0.5 sm:mt-0" />
+                        <Info className="w-4 h-4 text-text-muted shrink-0 mt-0.5 sm:mt-0" />
                         <p>
                             Você está sem conexão. Mostrando o que foi salvo às {lastSyncedTime}. Dá pra marcar
                             metas de novo quando a conexão voltar.
@@ -152,6 +256,7 @@ export function WeekDashboardPage() {
                 </div>
             )}
 
+            {/* Conteúdo Principal */}
             <main className="flex-1 flex flex-col w-full">
                 {status === 'loading' && <WeekDashboardSkeleton />}
 
@@ -163,43 +268,53 @@ export function WeekDashboardPage() {
                     <div className="w-full max-w-5xl mx-auto px-5 pt-2 pb-24 lg:pb-12">
                         <div className="grid grid-cols-1 lg:grid-cols-[380px_1fr] gap-8 lg:gap-12">
                             <section className="space-y-5">
-                                <div className="p-4 rounded-xl bg-[#141414] border border-zinc-800/80 text-xs text-zinc-400">
-                                    Resumo ({summary.completedTotal}/{summary.desiredTotal}) e pílulas de metas serão renderizados na Task #05 {isOffline ? '(modo somente leitura offline)' : ''}.
-                                </div>
+                                <WeeklyProgressBar
+                                    completed={summary.completedTotal}
+                                    total={summary.desiredTotal}
+                                />
+
+                                <GoalPillList
+                                    goals={summary.goals}
+                                    disabled={isOffline}
+                                    onCompleteGoal={handleCompleteGoal}
+                                    onManageGoals={handleManageGoals}
+                                />
                             </section>
 
-                            <section className="lg:border-l lg:border-zinc-800/80 lg:pl-12 space-y-4">
-                                <h2 className="text-lg font-bold text-white">Sua semana</h2>
-                                <div className="p-4 rounded-xl bg-[#141414] border border-zinc-800/80 text-xs text-zinc-400">
-                                    Histórico diário ({summary.completionsByDay.length} dias com registros) será renderizado na Task #05.
-                                </div>
+                            <section className="lg:border-l lg:border-divider lg:pl-12">
+                                <DailyHistoryList
+                                    days={summary.completionsByDay}
+                                    disabled={isOffline}
+                                    onUndoCompletion={handleUndoCompletion}
+                                />
                             </section>
                         </div>
                     </div>
                 )}
             </main>
 
+            {/* Barra Fixa Mobile inferior */}
             {showMobileBottomBar && (
-                <div className="lg:hidden fixed bottom-0 inset-x-0 p-5 bg-gradient-to-t from-[#0A0A0A] via-[#0A0A0A]/95 to-transparent z-20">
+                <div className="lg:hidden fixed bottom-0 inset-x-0 p-5 bg-gradient-to-t from-bg via-bg/95 to-transparent z-20">
                     <button
                         type="button"
                         onClick={handleOpenCreateModal}
                         disabled={isBottomButtonDisabled}
-                        className={`w-full font-semibold text-sm py-3 px-4 rounded-lg flex items-center justify-center gap-2 transition-colors ${
+                        className={`w-full font-semibold text-sm py-3 px-4 rounded-sm flex items-center justify-center gap-2 transition-colors duration-quick ${
                             isBottomButtonDisabled
-                                ? 'bg-[#141414] text-zinc-600 cursor-not-allowed'
-                                : 'bg-[#A3E635] hover:bg-[#bef264] text-zinc-950 shadow-lg cursor-pointer'
+                                ? 'bg-fill-1 text-text-disabled cursor-not-allowed'
+                                : 'bg-primary hover:bg-primary-hover active:bg-primary-pressed text-on-primary cursor-pointer'
                         }`}
                     >
-                        <Plus className="w-4 h-4 stroke-[2.5]" />
+                        <Plus className="w-4 h-4 stroke-[2]" />
                         <span>Cadastrar meta</span>
                     </button>
                 </div>
             )}
 
             {/* Barra de teste de estados */}
-            <div className="fixed bottom-20 right-5 z-40 flex items-center gap-1 bg-zinc-900/90 border border-zinc-800 px-2 py-1 rounded-lg text-[10px] text-zinc-400">
-                {(['default', 'empty', 'error'] as const).map((item) => (
+            <div className="fixed bottom-20 right-5 z-40 flex flex-wrap items-center gap-1 bg-surface/95 border border-border px-2 py-1 rounded-sm text-[10px] text-text-muted shadow-sheet">
+                {(['default', 'single', 'many', 'empty', 'error'] as const).map((item) => (
                     <button
                         key={item}
                         type="button"
@@ -209,8 +324,8 @@ export function WeekDashboardPage() {
                         }}
                         className={`px-2 py-0.5 rounded capitalize cursor-pointer ${
                             scenario === item && !forceOffline
-                                ? 'bg-[#A3E635] text-zinc-950 font-semibold'
-                                : 'hover:text-zinc-200'
+                                ? 'bg-primary text-on-primary font-semibold'
+                                : 'hover:text-text'
                         }`}
                     >
                         {item}
@@ -224,8 +339,8 @@ export function WeekDashboardPage() {
                     }}
                     className={`px-2 py-0.5 rounded cursor-pointer ${
                         forceOffline
-                            ? 'bg-amber-400 text-zinc-950 font-semibold'
-                            : 'hover:text-zinc-200'
+                            ? 'bg-amber-400 text-on-primary font-semibold'
+                            : 'hover:text-text'
                     }`}
                 >
                     offline

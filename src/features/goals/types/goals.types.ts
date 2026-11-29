@@ -3,6 +3,7 @@ export interface WeeklyGoal {
     title: string
     desiredWeeklyFrequency: number
     completedCount: number
+    completedToday?: boolean
 }
 
 export interface CompletedGoalItem {
@@ -10,6 +11,7 @@ export interface CompletedGoalItem {
     goalId: string
     title: string
     completedAt: string
+    isToday?: boolean
 }
 
 export interface DailyCompletions {
