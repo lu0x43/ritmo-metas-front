@@ -1,16 +1,25 @@
-import { CheckCircle2 } from 'lucide-react'
+import { RouterProvider } from 'react-router'
+import { WifiOff } from 'lucide-react'
+import { router } from '@/routes'
+import { useNetworkStatus } from '@/hooks/useNetworkStatus'
 
 export function App() {
+    const { isOnline } = useNetworkStatus()
+
     return (
-        <main className="min-h-screen bg-zinc-950 text-zinc-50 flex flex-col items-center justify-center p-6">
-            <div className="flex items-center gap-3 mb-2">
-                <CheckCircle2 className="w-8 h-8 text-emerald-500" />
-                <h1 className="text-3xl font-bold tracking-tight">Ritmo</h1>
-            </div>
-            <p className="text-zinc-400 text-sm">
-                Setup base concluído: Vite + React + TypeScript + Tailwind v4
-            </p>
-        </main>
+        <>
+            {!isOnline && (
+                <div
+                    role="alert"
+                    className="fixed top-0 inset-x-0 z-50 bg-red-600 text-white text-xs font-medium py-2 px-4 flex items-center justify-center gap-2 shadow-lg"
+                >
+                    <WifiOff className="w-4 h-4 shrink-0" />
+                    <span>Você está sem conexão com a internet. Algumas ações podem não funcionar.</span>
+                </div>
+            )}
+
+            <RouterProvider router={router} />
+        </>
     )
 }
 
