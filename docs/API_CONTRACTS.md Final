@@ -1,0 +1,143 @@
+# Contratos de API — Ritmo Front-End
+Este documento especifica os contratos esperados pelos serviços em `src/features/**/services/`.
+
+---
+
+## 1. Autenticação (`auth.service.ts`)
+
+### `POST /auth/login`
+
+- **Request:** `{ "email": "string", "password": "string" }`
+
+- **Response (`200`):**
+
+  ```json
+
+  {
+
+    "token": "jwt-token",
+
+    "user": {
+
+      "id": "uuid",
+
+      "name": "Lucas Caetano",
+
+      "email": "lucas@email.com"
+
+    }
+
+  }
+
+  ```
+
+### `POST /auth/register`
+
+- **Request:** `{ "name": "string", "email": "string", "password": "string" }`
+- **Response (`201`):** Mesmo formato do login.
+
+### `POST /auth/google`
+
+- **Request:** `{ "idToken": "string" }`
+- **Response (`200`):** Mesmo formato do login.
+
+### `POST /auth/forgot-password`
+- **Request:** `{ "email": "string" }`
+- **Response (`204`):** Resposta neutra independente da existência do e-mail (evita enumeração de contas).
+
+### `GET /auth/reset-password/validate?token=:token`
+
+- **Response (`200`):** `{ "email": "mariana.albuquerque@gmail.com" }`
+- **Response (`400` / `410`):** Token inválido ou expirado (`> 1h`).
+
+### `POST /auth/reset-password`
+
+- **Request:** `{ "token": "string", "password": "string" }`
+- **Response (`204`):** Senha redefinida com sucesso.
+
+---
+
+## 2. Metas Semanais (`goals.service.ts`)
+
+### `GET /weeks/current`
+
+- **Response (`200`):**
+
+  ```json
+  {
+
+    "weekRangeLabel": "22 a 28 de novembro",
+
+    "nextWeekStartLabel": "29 de novembro",
+
+    "completedTotal": 19,
+
+    "desiredTotal": 32,
+
+    "goals": [
+
+      {
+
+        "id": "uuid",
+
+        "title": "Meditar",
+
+        "desiredWeeklyFrequency": 5,
+
+        "completedCount": 3,
+
+        "completedToday": true
+
+      }
+
+    ],
+
+    "completionsByDay": [
+
+      {
+
+        "date": "2026-11-26",
+
+        "label": "Hoje",
+
+        "formattedDate": "26 de novembro",
+
+        "items": [
+
+          {
+
+            "id": "uuid",
+
+            "goalId": "uuid",
+
+            "title": "Meditar",
+
+            "completedAt": "19:05",
+
+            "isToday": true
+
+          }
+
+        ]
+
+      }
+
+    ]
+
+  }
+
+  ```
+
+### `POST /goals`
+- **Request:** `{ "title": "Nadar", "desiredWeeklyFrequency": 2 }`
+- **Regras de Validação:**
+  - `title`: obrigatório, único por usuário (*case-insensitive*), máximo 60 caracteres.
+  - `desiredWeeklyFrequency`: inteiro entre `1` e `7`.
+
+### `PUT /goals/:id`
+
+- **Request:** `{ "title": "Meditar", "desiredWeeklyFrequency": 2 }`
+- **Comportamento:** Mantém as conclusões já registradas na semana. Se `desiredWeeklyFrequency <= completedCount`, a meta passa imediatamente ao estado fechado até o encerramento da semana.
+
+### `DELETE /goals/:id`
+- **Response (`204`):** Remove a meta e suas marcações da semana atual, recalculando `completedTotal` e `desiredTotal`.

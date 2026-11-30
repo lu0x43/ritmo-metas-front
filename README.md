@@ -24,13 +24,13 @@ src/
 ├── components/              # Componentes globais reutilizáveis (BrandLogo, etc.)
 ├── hooks/                   # Hooks transversais (ex: useNetworkStatus)
 ├── features/
-│   ├── auth/                # Autenticação (Login, Cadastro, Google SSO)
+│   ├── auth/                # Autenticação e recuperação de conta
 │   │   ├── components/
-│   │   ├── pages/
-│   │   ├── schemas/
-│   │   └── services/
+│   │   ├── pages/           # LoginPage, RegisterPage, ForgotPasswordPage, ResetPasswordPage
+│   │   ├── schemas/         # Validações Zod (login, cadastro, esqueci/nova senha)
+│   │   └── services/        # Camada de integração com API (authService)
 │   └── goals/               # Domínio principal de metas semanais
-│       ├── components/      # Barra de progresso, pílulas, histórico, drawer/sheet
+│       ├── components/      # Barra de progresso, pílulas, histórico, ManageGoalsView, Drawers/Modais
 │       ├── pages/           # WeekDashboardPage (máquina de estados)
 │       ├── schemas/         # Validações Zod (ex: createGoalSchema)
 │       ├── services/        # Camada de integração com API (goalsService)
@@ -52,15 +52,15 @@ Toda a estilização deriva dos tokens declarados em `src/index.css`:
 
 ---
 
-## Fluxo de Estados & Contrato de API
+## Fluxo de Estados & Contratos de API
+
 A `WeekDashboardPage` opera sobre uma máquina de estados explícita (`loading`, `error`, `empty`, `ready`) combinada com detecção de conectividade em tempo real (`useNetworkStatus`):
-1. **Offline-first visual:** Quando `navigator.onLine === false`, exibe banner informativo com o horário da última sincronização e bloqueia mutações (marcar, desfazer ou criar metas) para evitar dessincronização.
 
-2. **Atualização Otimista:** Ao marcar ou desfazer uma conclusão, a barra de progresso, o contador da pílula e o histórico diário (`Sua semana`) são recalculados instantaneamente no cliente.
 
-3. **Contratos prontos em `goals.service.ts`:**
-    - `GET /weeks/current` → retorna `WeeklySummary`
-    - `POST /goals` → recebe `{ title, desiredWeeklyFrequency }` (1 a 7) e valida duplicidade
+1. **Offline-first visual:** Quando `navigator.onLine === false`, exibe banner informativo com o horário da última sincronização (ou aviso específico em *Suas metas*) e bloqueia mutações para evitar dessincronização.
+2. **Atualização Otimista:** Ao marcar, desfazer, editar ou excluir metas, a barra de progresso, os contadores e o histórico diário (`Sua semana`) são recalculados instantaneamente no cliente.
+3. **Contratos prontos para o back-end:** Detalhados em [`docs/API_CONTRACTS.md`](./docs/API_CONTRACTS.md).
+
 ---
 
 ## Como Executar Localmente
@@ -81,6 +81,6 @@ npm run build
 - [x] **Task #04:** Shell do Dashboard Semanal e máquina de estados (`loading`, `empty`, `error`, `offline`)
 - [x] **Task #05:** Barra de progresso, pílulas interativas, histórico diário e estado de semana concluída (`100%`)
 - [x] **Task #06:** Drawer/Bottom Sheet de Cadastro de Meta com validações Zod e checagem de duplicidade
-- [ ] **Task #07:** Documentação arquitetural e contratos de integração *(em andamento)*
-- [ ] **Task #08:** Gerenciar Metas (editar frequência/nome e excluir metas) *(em andamento)*
-- [ ] **Task #09:** Fluxo de Recuperação de Senha (`Esqueci minha senha` e `Nova senha`)
+- [x] **Task #07:** Documentação arquitetural e contratos de integração
+- [x] **Task #08:** Gerenciar Metas (listagem dedicada, edição de nome/frequência e exclusão com confirmação)
+- [x] **Task #09:** Fluxo de Recuperação de Senha (`Esqueci a senha` e `Nova senha` com validação de token)
