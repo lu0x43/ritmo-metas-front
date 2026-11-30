@@ -1,6 +1,8 @@
 import { createBrowserRouter, Navigate, Outlet } from 'react-router'
 import { LoginPage } from '@/features/auth/pages/LoginPage'
 import { RegisterPage } from '@/features/auth/pages/RegisterPage'
+import { ForgotPasswordPage } from '@/features/auth/pages/ForgotPasswordPage'
+import { ResetPasswordPage } from '@/features/auth/pages/ResetPasswordPage'
 import { WeekDashboardPage } from '@/features/goals/pages/WeekDashboardPage'
 
 function PrivateRoute() {
@@ -34,6 +36,14 @@ export const router = createBrowserRouter([
             {
                 path: '/cadastro',
                 element: <RegisterPage />,
+            },
+            {
+                path: '/forgot-password',
+                element: <ForgotPasswordPage />,
+            },
+            {
+                path: '/reset-password',
+                element: <ResetPasswordPage />,
             },
         ],
     },
