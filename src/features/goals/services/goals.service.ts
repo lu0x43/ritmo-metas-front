@@ -109,4 +109,22 @@ export const goalsService = {
 
         return { id: goalId }
     },
+
+    async updateGoal(
+        goalId: string,
+        payload: { title: string; desiredWeeklyFrequency: number },
+    ) {
+        // TODO: Substituir pelo endpoint PUT /goals/:id quando o back-end estiver integrado
+        await delay(400)
+
+        if (!navigator.onLine) {
+            throw new Error('Não deu pra salvar as alterações. Confira a conexão e tente de novo.')
+        }
+
+        return {
+            id: goalId,
+            title: payload.title.trim(),
+            desiredWeeklyFrequency: payload.desiredWeeklyFrequency,
+        }
+    },
 }

@@ -239,6 +239,43 @@ export function WeekDashboardPage() {
         })
     }
 
+    async function handleUpdateGoal(goalId: string, data: CreateGoalFormData) {
+        const updated = await goalsService.updateGoal(goalId, data)
+
+        setSummary((prev) => {
+            if (!prev) return prev
+
+            const updatedGoals = prev.goals.map((g) =>
+                g.id === goalId
+                    ? {
+                        ...g,
+                        title: updated.title,
+                        desiredWeeklyFrequency: updated.desiredWeeklyFrequency,
+                    }
+                    : g,
+            )
+
+            const newDesiredTotal = updatedGoals.reduce(
+                (acc, g) => acc + g.desiredWeeklyFrequency,
+                0,
+            )
+
+            const updatedDays = prev.completionsByDay.map((day) => ({
+                ...day,
+                items: day.items.map((item) =>
+                    item.goalId === goalId ? { ...item, title: updated.title } : item,
+                ),
+            }))
+
+            return {
+                ...prev,
+                desiredTotal: newDesiredTotal,
+                goals: updatedGoals,
+                completionsByDay: updatedDays,
+            }
+        })
+    }
+
     const showMobileBottomBar = status === 'ready' || status === 'loading' || status === 'error'
     const isBottomButtonDisabled = status === 'loading' || status === 'error' || isOffline
 
@@ -332,6 +369,7 @@ export function WeekDashboardPage() {
                         isLoading={status === 'loading'}
                         isOffline={isOffline}
                         onBack={() => setIsManagingGoals(false)}
+                        onUpdateGoal={handleUpdateGoal}
                         onDeleteGoal={handleDeleteGoal}
                     />
                 ) : (

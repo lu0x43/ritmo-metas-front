@@ -2,12 +2,15 @@ import { useEffect, useState } from 'react'
 import { ArrowLeft, Pencil, Trash2, Info, CheckCircle2, AlertCircle } from 'lucide-react'
 import type { WeeklyGoal } from '../types/goals.types'
 import { DeleteGoalModal } from './DeleteGoalModal'
+import type { CreateGoalFormData } from '../schemas/goal.schemas'
+import { EditGoalDrawer } from './EditGoalDrawer'
 
 interface ManageGoalsViewProps {
     goals: WeeklyGoal[]
     isLoading: boolean
     isOffline: boolean
     onBack: () => void
+    onUpdateGoal: (goalId: string, data: CreateGoalFormData) => Promise<void>
     onDeleteGoal: (goalId: string) => Promise<void>
 }
 
@@ -16,8 +19,10 @@ export function ManageGoalsView({
                                     isLoading,
                                     isOffline,
                                     onBack,
+                                    onUpdateGoal,
                                     onDeleteGoal,
                                 }: ManageGoalsViewProps) {
+    const [editingGoal, setEditingGoal] = useState<WeeklyGoal | null>(null)
     const [goalToDelete, setGoalToDelete] = useState<WeeklyGoal | null>(null)
     const [isDeleting, setIsDeleting] = useState(false)
 
@@ -64,6 +69,7 @@ export function ManageGoalsView({
                 </button>
                 <h1 className="text-xl font-semibold text-text tracking-tight">Suas metas</h1>
             </div>
+
             {isOffline && (
                 <div
                     role="status"
@@ -150,7 +156,7 @@ export function ManageGoalsView({
                                             <button
                                                 type="button"
                                                 disabled={isOffline}
-                                                onClick={() => {}}
+                                                onClick={() => setEditingGoal(goal)}
                                                 aria-label={`Editar ${goal.title}`}
                                                 className={`w-10 h-10 rounded-md bg-fill-1 flex items-center justify-center transition-colors duration-quick ${
                                                     isOffline
@@ -217,6 +223,13 @@ export function ManageGoalsView({
                     </button>
                 </div>
             )}
+
+            <EditGoalDrawer
+                goal={editingGoal}
+                existingGoalTitles={goals.map((g) => g.title)}
+                onClose={() => setEditingGoal(null)}
+                onSaveGoal={onUpdateGoal}
+            />
 
             <DeleteGoalModal
                 goal={goalToDelete}
