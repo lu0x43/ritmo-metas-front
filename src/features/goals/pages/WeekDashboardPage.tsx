@@ -1,19 +1,19 @@
-import { useCallback, useEffect, useMemo, useState } from 'react'
-import { useNavigate } from 'react-router'
-import { Plus, LogOut, Info } from 'lucide-react'
-import { goalsService } from '../services/goals.service'
-import type { WeeklySummary } from '../types/goals.types'
-import { EmptyWeekState } from '../components/EmptyWeekState'
-import { WeekDashboardSkeleton } from '../components/WeekDashboardSkeleton'
-import { WeekErrorState } from '../components/WeekErrorState'
-import { WeeklyProgressBar } from '../components/WeeklyProgressBar'
-import { GoalPillList } from '../components/GoalPillList'
-import { DailyHistoryList } from '../components/DailyHistoryList'
-import { CreateGoalDrawer } from '../components/CreateGoalDrawer'
-import type { CreateGoalFormData } from '../schemas/goal.schemas'
-import { BrandLogo } from '@/components/BrandLogo'
-import { useNetworkStatus } from '@/hooks/useNetworkStatus'
-import { ManageGoalsView } from '../components/ManageGoalsView'
+import {useCallback, useEffect, useMemo, useState} from 'react'
+import {useNavigate} from 'react-router'
+import {Plus, LogOut, Info} from 'lucide-react'
+import {goalsService} from '../services/goals.service'
+import type {WeeklySummary} from '../types/goals.types'
+import {EmptyWeekState} from '../components/EmptyWeekState'
+import {WeekDashboardSkeleton} from '../components/WeekDashboardSkeleton'
+import {WeekErrorState} from '../components/WeekErrorState'
+import {WeeklyProgressBar} from '../components/WeeklyProgressBar'
+import {GoalPillList} from '../components/GoalPillList'
+import {DailyHistoryList} from '../components/DailyHistoryList'
+import {CreateGoalDrawer} from '../components/CreateGoalDrawer'
+import type {CreateGoalFormData} from '../schemas/goal.schemas'
+import {BrandLogo} from '@/components/BrandLogo'
+import {useNetworkStatus} from '@/hooks/useNetworkStatus'
+import {ManageGoalsView} from '../components/ManageGoalsView'
 
 type DashboardStatus = 'loading' | 'error' | 'empty' | 'ready'
 
@@ -53,7 +53,7 @@ export function WeekDashboardPage() {
 
             const now = new Date()
             setLastSyncedTime(
-                now.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' }),
+                now.toLocaleTimeString('pt-BR', {hour: '2-digit', minute: '2-digit'}),
             )
 
             setStatus(data.goals.length === 0 ? 'empty' : 'ready')
@@ -66,30 +66,42 @@ export function WeekDashboardPage() {
         loadWeek()
     }, [loadWeek])
 
-    function handleCompleteGoal(goalId: string) {
+    async function handleCompleteGoal(goalId: string) {
         if (!summary || isOffline) return
 
         const targetGoal = summary.goals.find((g) => g.id === goalId)
-        if (!targetGoal || targetGoal.completedCount >= targetGoal.desiredWeeklyFrequency) return
+        if (
+            !targetGoal ||
+            targetGoal.completedToday ||
+            targetGoal.completedCount >= targetGoal.desiredWeeklyFrequency
+        ) {
+            return
+        }
 
-        const nowTime = new Date().toLocaleTimeString('pt-BR', {
+        const previousSummary = structuredClone(summary)
+        const now = new Date()
+        const nowTime = now.toLocaleTimeString('pt-BR', {
             hour: '2-digit',
             minute: '2-digit',
         })
-        const newCompletionId = `c-${Date.now()}`
+        const todayFormatted = now.toLocaleDateString('pt-BR', {
+            day: 'numeric',
+            month: 'long',
+        })
+        const tempCompletionId = `temp-${Date.now()}`
 
         setSummary((prev) => {
             if (!prev) return prev
 
             const updatedGoals = prev.goals.map((g) =>
                 g.id === goalId
-                    ? { ...g, completedCount: g.completedCount + 1, completedToday: true }
+                    ? {...g, completedCount: g.completedCount + 1, completedToday: true}
                     : g,
             )
 
             const todayIndex = prev.completionsByDay.findIndex((d) => d.label === 'Hoje')
             const newItem = {
-                id: newCompletionId,
+                id: tempCompletionId,
                 goalId,
                 title: targetGoal.title,
                 completedAt: nowTime,
@@ -97,7 +109,7 @@ export function WeekDashboardPage() {
             }
 
             let updatedDays = [...prev.completionsByDay]
-            if (todayIndex >= 0) {
+            if (todayIndex >= 0 && updatedDays[todayIndex]) {
                 updatedDays[todayIndex] = {
                     ...updatedDays[todayIndex],
                     items: [newItem, ...updatedDays[todayIndex].items],
@@ -105,9 +117,9 @@ export function WeekDashboardPage() {
             } else {
                 updatedDays = [
                     {
-                        date: new Date().toISOString().slice(0, 10),
+                        date: now.toISOString().slice(0, 10),
                         label: 'Hoje',
-                        formattedDate: '26 de novembro',
+                        formattedDate: todayFormatted,
                         items: [newItem],
                     },
                     ...updatedDays,
@@ -121,10 +133,37 @@ export function WeekDashboardPage() {
                 completionsByDay: updatedDays,
             }
         })
+
+        try {
+            const created = await goalsService.completeGoal(goalId)
+            const serverTime = new Date(created.completedAt).toLocaleTimeString('pt-BR', {
+                hour: '2-digit',
+                minute: '2-digit',
+            })
+
+            setSummary((prev) => {
+                if (!prev) return prev
+                return {
+                    ...prev,
+                    completionsByDay: prev.completionsByDay.map((day) => ({
+                        ...day,
+                        items: day.items.map((item) =>
+                            item.id === tempCompletionId
+                                ? {...item, id: created.id, completedAt: serverTime}
+                                : item,
+                        ),
+                    })),
+                }
+            })
+        } catch {
+            setSummary(previousSummary)
+        }
     }
 
-    function handleUndoCompletion(completionId: string, goalId: string) {
+    async function handleUndoCompletion(completionId: string, goalId: string) {
         if (!summary || isOffline) return
+
+        const previousSummary = structuredClone(summary)
 
         setSummary((prev) => {
             if (!prev) return prev
@@ -139,7 +178,7 @@ export function WeekDashboardPage() {
                         }
                         return true
                     })
-                    return { ...day, items: filtered }
+                    return {...day, items: filtered}
                 })
                 .filter((day) => day.items.length > 0)
 
@@ -160,12 +199,18 @@ export function WeekDashboardPage() {
                 completionsByDay: updatedDays,
             }
         })
+
+        try {
+            await goalsService.undoCompletion(completionId)
+        } catch {
+            setSummary(previousSummary)
+        }
     }
 
     function handleLogout() {
         localStorage.removeItem('@ritmo:token')
         localStorage.removeItem('@ritmo:user')
-        navigate('/login', { replace: true })
+        navigate('/login', {replace: true})
     }
 
     function handleOpenCreateModal() {
@@ -263,7 +308,7 @@ export function WeekDashboardPage() {
             const updatedDays = prev.completionsByDay.map((day) => ({
                 ...day,
                 items: day.items.map((item) =>
-                    item.goalId === goalId ? { ...item, title: updated.title } : item,
+                    item.goalId === goalId ? {...item, title: updated.title} : item,
                 ),
             }))
 
@@ -287,10 +332,10 @@ export function WeekDashboardPage() {
                 }`}
             >
                 <div className="flex items-center gap-3 min-w-0 h-9">
-                    <BrandLogo size="lg" showWordmark={status === 'empty'} />
+                    <BrandLogo size="lg" showWordmark={status === 'empty'}/>
 
                     {status === 'loading' && (
-                        <div className="h-5 w-40 bg-fill-1 rounded-full animate-pulse" />
+                        <div className="h-5 w-40 bg-fill-1 rounded-full animate-pulse"/>
                     )}
 
                     {(status === 'ready' || status === 'error') && (
@@ -312,13 +357,13 @@ export function WeekDashboardPage() {
                                     : 'bg-primary hover:bg-primary-hover active:bg-primary-pressed text-on-primary cursor-pointer'
                             }`}
                         >
-                            <Plus className="w-4 h-4 stroke-[2]" />
+                            <Plus className="w-4 h-4 stroke-[2]"/>
                             <span>Cadastrar meta</span>
                         </button>
                     )}
 
                     {status === 'loading' ? (
-                        <div className="w-9 h-9 rounded-full bg-fill-1 animate-pulse" />
+                        <div className="w-9 h-9 rounded-full bg-fill-1 animate-pulse"/>
                     ) : (
                         <div className="relative">
                             <button
@@ -331,13 +376,14 @@ export function WeekDashboardPage() {
                             </button>
 
                             {isAvatarMenuOpen && (
-                                <div className="absolute right-0 mt-2 w-40 bg-surface border border-border rounded-md shadow-sheet py-1 z-30">
+                                <div
+                                    className="absolute right-0 mt-2 w-40 bg-surface border border-border rounded-md shadow-sheet py-1 z-30">
                                     <button
                                         type="button"
                                         onClick={handleLogout}
                                         className="w-full px-3.5 py-2 text-left text-xs text-danger hover:bg-tint-hover-soft flex items-center gap-2 cursor-pointer"
                                     >
-                                        <LogOut className="w-3.5 h-3.5" />
+                                        <LogOut className="w-3.5 h-3.5"/>
                                         <span>Sair da conta</span>
                                     </button>
                                 </div>
@@ -353,7 +399,7 @@ export function WeekDashboardPage() {
                         role="status"
                         className="w-full bg-surface border border-border rounded-md px-4 py-3.5 flex items-start sm:items-center gap-3 text-xs sm:text-sm text-text-muted leading-relaxed"
                     >
-                        <Info className="w-4 h-4 text-text-muted shrink-0 mt-0.5 sm:mt-0" />
+                        <Info className="w-4 h-4 text-text-muted shrink-0 mt-0.5 sm:mt-0"/>
                         <p>
                             Você está sem conexão. Mostrando o que foi salvo às {lastSyncedTime}. Dá pra marcar
                             metas de novo quando a conexão voltar.
@@ -374,11 +420,11 @@ export function WeekDashboardPage() {
                     />
                 ) : (
                     <>
-                        {status === 'loading' && <WeekDashboardSkeleton />}
+                        {status === 'loading' && <WeekDashboardSkeleton/>}
 
-                        {status === 'error' && <WeekErrorState onRetry={loadWeek} />}
+                        {status === 'error' && <WeekErrorState onRetry={loadWeek}/>}
 
-                        {status === 'empty' && <EmptyWeekState onOpenCreateModal={handleOpenCreateModal} />}
+                        {status === 'empty' && <EmptyWeekState onOpenCreateModal={handleOpenCreateModal}/>}
 
                         {status === 'ready' && summary && (
                             <div className="w-full max-w-5xl mx-auto px-5 pt-2 pb-24 lg:pb-12">
@@ -413,7 +459,8 @@ export function WeekDashboardPage() {
             </main>
 
             {showMobileBottomBar && (
-                <div className="lg:hidden fixed bottom-0 inset-x-0 p-5 bg-gradient-to-t from-bg via-bg/95 to-transparent z-20">
+                <div
+                    className="lg:hidden fixed bottom-0 inset-x-0 p-5 bg-gradient-to-t from-bg via-bg/95 to-transparent z-20">
                     <button
                         type="button"
                         onClick={handleOpenCreateModal}
@@ -424,7 +471,7 @@ export function WeekDashboardPage() {
                                 : 'bg-primary hover:bg-primary-hover active:bg-primary-pressed text-on-primary cursor-pointer'
                         }`}
                     >
-                        <Plus className="w-4 h-4 stroke-[2]" />
+                        <Plus className="w-4 h-4 stroke-[2]"/>
                         <span>Cadastrar meta</span>
                     </button>
                 </div>
