@@ -1,130 +1,207 @@
-import type { WeeklySummary } from '../types/goals.types'
+import {api} from '../../../lib/api'
+import type {
+    DailyCompletions,
+    WeeklyGoal,
+    WeeklySummary,
+} from '../types/goals.types'
 
-const delay = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms))
+interface ApiWeekGoal {
+    id: string
+    title: string
+    desiredWeeklyFrequency: number
+    completionCount: number
+    completedToday: boolean
+}
 
-const INITIAL_WEEKLY_SUMMARY: WeeklySummary = {
-    weekRangeLabel: '22 a 28 de novembro',
-    nextWeekStartLabel: '29 de novembro',
-    completedTotal: 19,
-    desiredTotal: 32,
-    goals: [
-        { id: 'g1', title: 'Meditar', desiredWeeklyFrequency: 5, completedCount: 3, completedToday: true },
-        { id: 'g2', title: 'Praticar exercício', desiredWeeklyFrequency: 4, completedCount: 2, completedToday: true },
-        { id: 'g3', title: 'Ler 20 páginas do livro do cl...', desiredWeeklyFrequency: 3, completedCount: 1, completedToday: true },
-        { id: 'g4', title: 'Acordar às 6h', desiredWeeklyFrequency: 7, completedCount: 4, completedToday: true },
-        { id: 'g5', title: 'Beber 2 litros de água', desiredWeeklyFrequency: 7, completedCount: 5, completedToday: true },
-        { id: 'g6', title: 'Nadar', desiredWeeklyFrequency: 2, completedCount: 1, completedToday: false },
-        { id: 'g7', title: 'Estudar inglês', desiredWeeklyFrequency: 3, completedCount: 2, completedToday: false },
-        { id: 'g8', title: 'Ligar para a vó', desiredWeeklyFrequency: 1, completedCount: 1, completedToday: false },
-    ],
-    completionsByDay: [
-        {
-            date: '2026-11-26',
-            label: 'Hoje',
-            formattedDate: '26 de novembro',
-            items: [
-                { id: 'c1', goalId: 'g5', title: 'Beber 2 litros de água', completedAt: '21:40', isToday: true },
-                { id: 'c2', goalId: 'g1', title: 'Meditar', completedAt: '19:05', isToday: true },
-                { id: 'c3', goalId: 'g3', title: 'Ler 20 páginas do li...', completedAt: '12:30', isToday: true },
-                { id: 'c4', goalId: 'g2', title: 'Praticar exercício', completedAt: '07:15', isToday: true },
-                { id: 'c5', goalId: 'g4', title: 'Acordar às 6h', completedAt: '06:02', isToday: true },
-            ],
-        },
-        {
-            date: '2026-11-25',
-            label: 'Ontem',
-            formattedDate: '25 de novembro',
-            items: [
-                { id: 'c6', goalId: 'g8', title: 'Ligar para a vó', completedAt: '20:11' },
-                { id: 'c7', goalId: 'g5', title: 'Beber 2 litros de água', completedAt: '18:47' },
-                { id: 'c8', goalId: 'g7', title: 'Estudar inglês', completedAt: '14:00' },
-                { id: 'c9', goalId: 'g4', title: 'Acordar às 6h', completedAt: '06:10' },
-            ],
-        },
-        {
-            date: '2026-11-24',
-            label: 'Terça',
-            formattedDate: '24 de novembro',
-            items: [
-                { id: 'c10', goalId: 'g6', title: 'Nadar', completedAt: '19:30' },
-                { id: 'c11', goalId: 'g5', title: 'Beber 2 litros de água', completedAt: '17:22' },
-                { id: 'c12', goalId: 'g1', title: 'Meditar', completedAt: '08:00' },
-                { id: 'c13', goalId: 'g4', title: 'Acordar às 6h', completedAt: '06:05' },
-            ],
-        },
-        {
-            date: '2026-11-23',
-            label: 'Segunda',
-            formattedDate: '23 de novembro',
-            items: [
-                { id: 'c14', goalId: 'g5', title: 'Beber 2 litros de água', completedAt: '16:40' },
-                { id: 'c15', goalId: 'g7', title: 'Estudar inglês', completedAt: '15:10' },
-                { id: 'c16', goalId: 'g2', title: 'Praticar exercício', completedAt: '07:20' },
-            ],
-        },
-        {
-            date: '2026-11-22',
-            label: 'Domingo',
-            formattedDate: '22 de novembro',
-            items: [
-                { id: 'c17', goalId: 'g5', title: 'Beber 2 litros de água', completedAt: '15:00' },
-                { id: 'c18', goalId: 'g1', title: 'Meditar', completedAt: '10:12' },
-                { id: 'c19', goalId: 'g4', title: 'Acordar às 6h', completedAt: '06:30' },
-            ],
-        },
-    ],
+interface ApiCompletionItem {
+    id: string
+    goalId: string
+    title: string
+    completedAt: string
+}
+
+interface ApiCurrentWeekResponse {
+    weekStartsAt: string
+    weekEndsAt: string
+    completed: number
+    total: number
+    goals: ApiWeekGoal[]
+    completionsByDay: Record<string, ApiCompletionItem[]>
+}
+
+const WEEKDAY_LABELS = [
+    'Domingo',
+    'Segunda',
+    'Terça',
+    'Quarta',
+    'Quinta',
+    'Sexta',
+    'Sábado',
+]
+
+function parseLocalDateKey(dateKey: string): Date {
+    const [year, month, day] = dateKey.split('-').map(Number)
+    return new Date(year ?? 1970, (month ?? 1) - 1, day ?? 1)
+}
+
+function getLocalDateKey(date: Date): string {
+    const year = date.getFullYear()
+    const month = String(date.getMonth() + 1).padStart(2, '0')
+    const day = String(date.getDate()).padStart(2, '0')
+    return `${year}-${month}-${day}`
+}
+
+function formatDayAndMonth(date: Date): string {
+    return date.toLocaleDateString('pt-BR', {
+        day: 'numeric',
+        month: 'long',
+    })
+}
+
+function formatWeekRangeLabel(startIso: string, endIso: string): string {
+    const start = new Date(startIso)
+    const end = new Date(endIso)
+    const startDay = start.getDate()
+    const endDay = end.getDate()
+    const startMonth = start.toLocaleDateString('pt-BR', {month: 'long'})
+    const endMonth = end.toLocaleDateString('pt-BR', {month: 'long'})
+
+    if (startMonth === endMonth) {
+        return `${startDay} a ${endDay} de ${endMonth}`
+    }
+
+    return `${startDay} de ${startMonth} a ${endDay} de ${endMonth}`
+}
+
+function formatNextWeekStartLabel(endIso: string): string {
+    const nextSunday = new Date(endIso)
+    nextSunday.setDate(nextSunday.getDate() + 1)
+    return formatDayAndMonth(nextSunday)
+}
+
+function buildDayLabel(date: Date, todayKey: string, yesterdayKey: string): string {
+    const key = getLocalDateKey(date)
+    if (key === todayKey) return 'Hoje'
+    if (key === yesterdayKey) return 'Ontem'
+    return WEEKDAY_LABELS[date.getDay()] ?? ''
 }
 
 export const goalsService = {
     async getWeeklySummary(): Promise<WeeklySummary> {
-        // TODO: Substituir pelo endpoint GET /weeks/current quando o back-end estiver integrado
-        await delay(400)
-        return structuredClone(INITIAL_WEEKLY_SUMMARY)
-    },
+        const response = await api.get<ApiCurrentWeekResponse>('/weeks/current')
+        const data = response.data
 
-    async createGoal(payload: { title: string; desiredWeeklyFrequency: number }) {
-        // TODO: Substituir pelo endpoint POST /goals quando o back-end estiver integrado
-        await delay(400)
+        const now = new Date()
+        const todayKey = getLocalDateKey(now)
+        const yesterday = new Date(now)
+        yesterday.setDate(now.getDate() - 1)
+        const yesterdayKey = getLocalDateKey(yesterday)
 
-        if (!navigator.onLine) {
-            throw new Error('Não deu pra salvar a meta. Confira a conexão e tente de novo.')
-        }
+        const goals: WeeklyGoal[] = data.goals.map((goal) => ({
+            id: goal.id,
+            title: goal.title,
+            desiredWeeklyFrequency: goal.desiredWeeklyFrequency,
+            completedCount: goal.completionCount,
+            completedToday: goal.completedToday,
+        }))
+
+        const completionsByDay: DailyCompletions[] = Object.entries(data.completionsByDay)
+            .sort(([dateA], [dateB]) => dateB.localeCompare(dateA))
+            .map(([dateKey, items]) => {
+                const parsedDate = parseLocalDateKey(dateKey)
+                const isToday = dateKey === todayKey
+
+                return {
+                    date: dateKey,
+                    label: buildDayLabel(parsedDate, todayKey, yesterdayKey),
+                    formattedDate: formatDayAndMonth(parsedDate),
+                    items: items.map((item) => ({
+                        id: item.id,
+                        goalId: item.goalId,
+                        title: item.title,
+                        completedAt: new Date(item.completedAt).toLocaleTimeString('pt-BR', {
+                            hour: '2-digit',
+                            minute: '2-digit',
+                        }),
+                        isToday,
+                    })),
+                }
+            })
 
         return {
-            id: `g-${Date.now()}`,
+            weekRangeLabel: formatWeekRangeLabel(data.weekStartsAt, data.weekEndsAt),
+            nextWeekStartLabel: formatNextWeekStartLabel(data.weekEndsAt),
+            completedTotal: data.completed,
+            desiredTotal: data.total,
+            goals,
+            completionsByDay,
+        }
+    },
+
+    async createGoal(payload: {
+        title: string
+        desiredWeeklyFrequency: number
+    }): Promise<WeeklyGoal> {
+        const response = await api.post<{
+            goal: {
+                id: string
+                title: string
+                desiredWeeklyFrequency: number
+            }
+        }>('/goals', {
             title: payload.title.trim(),
             desiredWeeklyFrequency: payload.desiredWeeklyFrequency,
+        })
+
+        return {
+            id: response.data.goal.id,
+            title: response.data.goal.title,
+            desiredWeeklyFrequency: response.data.goal.desiredWeeklyFrequency,
             completedCount: 0,
             completedToday: false,
         }
     },
 
-    async deleteGoal(goalId: string) {
-        // TODO: Substituir pelo endpoint DELETE /goals/:id quando o back-end estiver integrado
-        await delay(450)
-
-        if (!navigator.onLine) {
-            throw new Error('Não deu pra excluir a meta. Confira a conexão.')
-        }
-
-        return { id: goalId }
-    },
-
     async updateGoal(
         goalId: string,
         payload: { title: string; desiredWeeklyFrequency: number },
-    ) {
-        // TODO: Substituir pelo endpoint PUT /goals/:id quando o back-end estiver integrado
-        await delay(400)
-
-        if (!navigator.onLine) {
-            throw new Error('Não deu pra salvar as alterações. Confira a conexão e tente de novo.')
-        }
-
-        return {
-            id: goalId,
+    ): Promise<{ id: string; title: string; desiredWeeklyFrequency: number }> {
+        const response = await api.put<{
+            goal: {
+                id: string
+                title: string
+                desiredWeeklyFrequency: number
+            }
+        }>(`/goals/${goalId}`, {
             title: payload.title.trim(),
             desiredWeeklyFrequency: payload.desiredWeeklyFrequency,
-        }
+        })
+
+        return response.data.goal
+    },
+
+    async deleteGoal(goalId: string): Promise<{ id: string }> {
+        await api.delete(`/goals/${goalId}`)
+        return {id: goalId}
+    },
+
+    async completeGoal(goalId: string): Promise<{
+        id: string
+        goalId: string
+        completedAt: string
+    }> {
+        const response = await api.post<{
+            completion: {
+                id: string
+                goalId: string
+                completedAt: string
+            }
+        }>(`/goals/${goalId}/completions`)
+
+        return response.data.completion
+    },
+
+    async undoCompletion(completionId: string): Promise<void> {
+        await api.delete(`/completions/${completionId}`)
     },
 }
