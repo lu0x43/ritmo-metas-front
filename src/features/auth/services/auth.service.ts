@@ -1,3 +1,5 @@
+import { isAxiosError } from 'axios'
+import { api } from '../../../lib/api'
 import type { LoginFormData, RegisterFormData } from '../schemas/auth.schemas'
 
 export interface AuthUser {
@@ -11,110 +13,85 @@ export interface AuthResponse {
     user: AuthUser
 }
 
-const delay = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms))
-
 export const authService = {
     async login(data: LoginFormData): Promise<AuthResponse> {
-        // TODO: Substituir pelo endpoint POST /auth/login
-        await delay(800)
+        const response = await api.post<AuthResponse>('/auth/login', {
+            email: data.email,
+            password: data.password,
+        })
 
-        if (!navigator.onLine) {
-            throw new Error('Sem conexão. Confira sua internet e tente de novo.')
-        }
-
-        if (data.email === 'erro@ritmo.com') {
-            throw new Error('E-mail ou senha incorretos. Confira e tente de novo.')
-        }
-
-        return {
-            token: 'mock-jwt-token-ritmo-2026',
-            user: {
-                id: 'usr_1',
-                name: 'Lucas Caetano',
-                email: data.email,
-            },
-        }
+        return response.data
     },
 
     async register(data: RegisterFormData): Promise<AuthResponse> {
-        // TODO: Substituir pelo endpoint POST /auth/register
-        await delay(800)
+        const response = await api.post<AuthResponse>('/auth/register', {
+            name: data.name,
+            email: data.email,
+            password: data.password,
+        })
 
-        if (!navigator.onLine) {
-            throw new Error('Sem conexão. Confira sua internet e tente de novo.')
-        }
-
-        if (data.email === 'erro@ritmo.com') {
-            throw new Error('Este e-mail já está em uso. Tente outro ou faça login.')
-        }
-
-        return {
-            token: 'mock-jwt-token-ritmo-2026',
-            user: {
-                id: 'usr_1',
-                name: data.name,
-                email: data.email,
-            },
-        }
+        return response.data
     },
 
-    async loginWithGoogle(): Promise<AuthResponse> {
-        // TODO: Substituir pelo fluxo OAuth / POST /auth/google
-        await delay(1000)
-
-        if (!navigator.onLine) {
-            throw new Error('Sem conexão. Confira sua internet e tente de novo.')
+    async loginWithGoogle(idToken?: string): Promise<AuthResponse> {
+        if (!idToken) {
+            throw new Error(
+                'Configure o Google Client ID (VITE_GOOGLE_CLIENT_ID) para entrar com o Google.',
+            )
         }
 
-        return {
-            token: 'mock-google-sso-token-2026',
-            user: {
-                id: 'usr_google_1',
-                name: 'Lucas Caetano',
-                email: 'lucas@gmail.com',
-            },
-        }
+        const response = await api.post<AuthResponse>('/auth/google', {
+            idToken,
+        })
+
+        return response.data
     },
 
     async requestPasswordReset(email: string): Promise<void> {
-        // TODO: Substituir pelo endpoint POST /auth/forgot-password
-        await delay(500)
-
-        if (!navigator.onLine) {
-            throw new Error('Sem conexão. Confira sua internet e tente de novo.')
-        }
-
-        if (!email.trim()) {
-            throw new Error('Informe um e-mail válido.')
-        }
+        await api.post('/auth/forgot-password', { email })
     },
 
     async validateResetToken(
         token: string | null,
         isExpiredFlag = false,
     ): Promise<{ email: string }> {
-        // TODO: Substituir pelo endpoint GET /auth/reset-password/validate?token=...
-        await delay(350)
-
-        if (isExpiredFlag || token === 'expired') {
+        if (isExpiredFlag || !token || token === 'expired') {
             throw new Error('TOKEN_EXPIRED')
         }
 
-        return {
-            email: 'mariana.albuquerque@gmail.com',
+        try {
+            const response = await api.get<{ email: string }>(
+                '/auth/reset-password/validate',
+                { params: { token } },
+            )
+
+            return response.data
+        } catch (error) {
+            if (isAxiosError(error) && error.response?.status === 410) {
+                throw new Error('TOKEN_EXPIRED')
+            }
+            throw error
         }
     },
 
-    async resetPassword(payload: { token: string | null; password: string }): Promise<void> {
-        // TODO: Substituir pelo endpoint POST /auth/reset-password
-        await delay(500)
-
-        if (!navigator.onLine) {
-            throw new Error('Sem conexão. Confira sua internet e tente de novo.')
+    async resetPassword(payload: {
+        token: string | null
+        password: string
+    }): Promise<void> {
+        if (!payload.token || payload.token === 'expired') {
+            throw new Error('TOKEN_EXPIRED')
         }
 
-        if (payload.token === 'expired') {
-            throw new Error('TOKEN_EXPIRED')
+        try {
+            await api.post('/auth/reset-password', {
+                token: payload.token,
+                password: payload.password,
+            })
+        } catch (error) {
+            if (isAxiosError(error) && error.response?.status === 410) {
+                throw new Error('TOKEN_EXPIRED')
+            }
+            throw error
         }
     },
 }
